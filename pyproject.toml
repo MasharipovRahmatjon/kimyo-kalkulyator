@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kimyo-kalkulyator"
+version = "0.1.0"
+description = "Kimyo öqituvçilari va talabalari uçun kalkulyatorlar: molyar massa, eritmalar, pH, bufer, gaz, titrlaş"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "Rahmatjon J. Masharipov" }]
+keywords = ["chemistry", "education", "kimyo", "pH", "buffer", "molar mass"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Education",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Natural Language :: Uzbek",
+]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+kimyo = "kimyo_kalkulyator.cli:main"
+
+[tool.setuptools]
+packages = ["kimyo_kalkulyator"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

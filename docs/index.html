@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="uz-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kimyo kalkulyatori</title>
+<meta name="description" content="Kimyo öqituvçilari va talabalari uçun kalkulyator: molyar massa, eritmalar, pH, bufer, gaz va titrlaş.">
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#5f5f5a; --line:#dcdcd6; --accent:#0f6e5c; --accent-bg:#e3f1ed; --err:#a1261f; --err-bg:#fbe9e7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#171716; --card:#21211f; --text:#ececea; --muted:#a6a6a0; --line:#3a3a36; --accent:#5cc3ab; --accent-bg:#1d3430; --err:#ff9b91; --err-bg:#3b2220; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:24px 16px 8px; max-width:960px; margin:auto; }
+  h1 { margin:0 0 4px; font-size:1.6rem; }
+  header p { margin:0; color:var(--muted); }
+  nav { max-width:960px; margin:12px auto 0; padding:0 16px; display:flex; flex-wrap:wrap; gap:6px; }
+  nav button { border:1px solid var(--line); background:var(--card); color:var(--text); padding:6px 12px; border-radius:999px; cursor:pointer; font:inherit; font-size:.92rem; }
+  nav button[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  main { max-width:960px; margin:16px auto 40px; padding:0 16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  section[hidden] { display:none; }
+  h2 { margin:0 0 4px; font-size:1.2rem; }
+  h3 { margin:18px 0 6px; font-size:1rem; }
+  .hint { color:var(--muted); margin:0 0 12px; font-size:.93rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px 14px; }
+  label { display:flex; flex-direction:column; font-size:.88rem; color:var(--muted); gap:3px; }
+  input, select { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:7px 9px; }
+  input:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px; }
+  .btn { margin-top:12px; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 16px; font:inherit; cursor:pointer; }
+  .out { margin-top:14px; padding:12px 14px; border-radius:8px; background:var(--accent-bg); white-space:pre-wrap; font-variant-numeric:tabular-nums; }
+  .out:empty { display:none; }
+  .out.err { background:var(--err-bg); color:var(--err); }
+  table { border-collapse:collapse; margin-top:6px; }
+  td, th { padding:3px 14px 3px 0; text-align:left; }
+  svg { max-width:100%; margin-top:10px; }
+  svg text { fill:var(--muted); font-size:11px; }
+  footer { max-width:960px; margin:0 auto 32px; padding:0 16px; color:var(--muted); font-size:.85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kimyo kalkulyatori</h1>
+  <p>Molyar massa, eritmalar, pH, bufer, gaz va titrlaş hisoblari. Kasr sonlarni nuqta yoki vergul bilan yozing.</p>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main>
+
+<section id="massa" data-title="Molyar massa">
+  <h2>Molyar massa</h2>
+  <p class="hint">Masalan: H2SO4, Ca(OH)2, K4[Fe(CN)6], CuSO4*5H2O. Element belgilarida katta va kiçik harflarga e'tibor bering.</p>
+  <div class="grid"><label>Formula <input id="mm-f" value="CuSO4*5H2O"></label></div>
+  <button class="btn" data-run="massa">Hisoblaş</button>
+  <div class="out" id="massa-out"></div>
+</section>
+
+<section id="tayyorla" data-title="Eritma tayyorlaş" hidden>
+  <h2>Molyar yoki normal eritma tayyorlaş</h2>
+  <p class="hint">Kerakli modda massasi: m = c·V·M yoki m = Cn·V·M / z.</p>
+  <div class="grid">
+    <label>Formula <input id="t-f" value="NaCl"></label>
+    <label>yoki molyar massa, g/mol <input id="t-M" placeholder="ixtiyoriy"></label>
+    <label>Konsentratsiya turi <select id="t-mode"><option value="c">Molyar, mol/L</option><option value="n">Normal, mol-ekv/L</option></select></label>
+    <label>Konsentratsiya <input id="t-c" value="0.1"></label>
+    <label>z (normal uçun) <input id="t-z" placeholder="masalan, H2SO4 uçun 2"></label>
+    <label>Hajm, mL <input id="t-v" value="500"></label>
+  </div>
+  <button class="btn" data-run="tayyorla">Hisoblaş</button>
+  <div class="out" id="tayyorla-out"></div>
+</section>
+
+<section id="konsentratsiya" data-title="Konsentratsiya" hidden>
+  <h2>Massa va hajmdan konsentratsiya</h2>
+  <div class="grid">
+    <label>Formula <input id="k-f" value="NaOH"></label>
+    <label>yoki molyar massa, g/mol <input id="k-M" placeholder="ixtiyoriy"></label>
+    <label>Modda massasi, g <input id="k-m" value="4"></label>
+    <label>Eritma hajmi, mL <input id="k-v" value="250"></label>
+    <label>z (ixtiyoriy) <input id="k-z"></label>
+  </div>
+  <button class="btn" data-run="konsentratsiya">Hisoblaş</button>
+  <div class="out" id="konsentratsiya-out"></div>
+</section>
+
+<section id="ulush" data-title="Massa uluşi" hidden>
+  <h2>Massa uluşi</h2>
+  <p class="hint">ω = m(modda) / m(eritma). Foizli eritma tayyorlaş uçun foiz va eritma massasini kiriting.</p>
+  <div class="grid">
+    <label>Modda massasi, g <input id="u-m" value="10"></label>
+    <label>yoki kerakli foiz, % <input id="u-w"></label>
+    <label>Eritma massasi, g <input id="u-e" value="200"></label>
+  </div>
+  <button class="btn" data-run="ulush">Hisoblaş</button>
+  <div class="out" id="ulush-out"></div>
+  <h3>Massa uluşi ↔ molyar konsentratsiya</h3>
+  <p class="hint">c = 1000·ρ·ω / M. Foiz yoki molyarlikdan bittasini kiriting.</p>
+  <div class="grid">
+    <label>Formula <input id="o-f" value="H2SO4"></label>
+    <label>yoki molyar massa, g/mol <input id="o-M" placeholder="ixtiyoriy"></label>
+    <label>Ziçlik, g/mL <input id="o-r" value="1.84"></label>
+    <label>Massa uluşi, % <input id="o-w" value="96"></label>
+    <label>yoki molyarlik, mol/L <input id="o-c"></label>
+  </div>
+  <button class="btn" data-run="otkazish">Hisoblaş</button>
+  <div class="out" id="otkazish-out"></div>
+</section>
+
+<section id="suyultirish" data-title="Suyultiriş" hidden>
+  <h2>Suyultiriş: c₁·V₁ = c₂·V₂</h2>
+  <p class="hint">Törtta qiymatdan bittasini böş qoldiring. Hajm birliklari ikki tomonda bir xil bölsin.</p>
+  <div class="grid">
+    <label>c₁ (boşlanğiç) <input id="d-c1" value="18"></label>
+    <label>V₁ <input id="d-v1"></label>
+    <label>c₂ (kerakli) <input id="d-c2" value="0.5"></label>
+    <label>V₂ <input id="d-v2" value="1000"></label>
+  </div>
+  <button class="btn" data-run="suyultirish">Hisoblaş</button>
+  <div class="out" id="suyultirish-out"></div>
+  <h3>Ikki eritmani aralaştiriş («xoç» usuli)</h3>
+  <p class="hint">m₁ : m₂ = (ω − ω₂) : (ω₁ − ω). Suv uçun uluş 0.</p>
+  <div class="grid">
+    <label>1-eritma, % <input id="a-w1" value="40"></label>
+    <label>2-eritma, % <input id="a-w2" value="0"></label>
+    <label>Kerakli, % <input id="a-w" value="10"></label>
+    <label>Umumiy massa, g <input id="a-m" value="500"></label>
+  </div>
+  <button class="btn" data-run="aralashtirish">Hisoblaş</button>
+  <div class="out" id="aralashtirish-out"></div>
+</section>
+
+<section id="ph" data-title="pH" hidden>
+  <h2>Eritmaning pH qiymati (25 °C)</h2>
+  <p class="hint">Suvning öz ionlaniši hisobga olinadi, şuning uçun juda suyultirilgan eritmalarda ham natija töğri.</p>
+  <div class="grid">
+    <label>Eritma turi <select id="p-t">
+      <option value="sa">Kuçli kislota</option><option value="sb">Kuçli asos</option>
+      <option value="wa" selected>Kuçsiz kislota</option><option value="wb">Kuçsiz asos</option>
+    </select></label>
+    <label>Konsentratsiya, mol/L <input id="p-c" value="0.1"></label>
+    <label>H⁺ / OH⁻ soni (kuçli uçun) <input id="p-n" value="1"></label>
+    <label>pKa / pKb (kuçsiz uçun) <input id="p-pk" value="4.76"></label>
+    <label>yoki Ka / Kb <input id="p-k" placeholder="masalan, 1.8e-5"></label>
+  </div>
+  <button class="btn" data-run="ph">Hisoblaş</button>
+  <div class="out" id="ph-out"></div>
+</section>
+
+<section id="bufer" data-title="Bufer" hidden>
+  <h2>Bufer eritma (Henderson–Hasselbalx)</h2>
+  <p class="hint">Kislotali bufer: pH = pKa + lg(tuz/kislota). Asosli bufer: pH = 14 − pKb − lg(tuz/asos).</p>
+  <div class="grid">
+    <label>Bufer turi <select id="b-t"><option value="a">Kislotali (CH₃COOH/CH₃COONa)</option><option value="b">Asosli (NH₃/NH₄Cl)</option></select></label>
+    <label>pKa yoki pKb <input id="b-pk" value="4.76"></label>
+    <label>Kislota yoki asos, mol (mol/L) <input id="b-x" value="0.1"></label>
+    <label>Tuz, mol (mol/L) <input id="b-s" value="0.1"></label>
+  </div>
+  <button class="btn" data-run="bufer">Hisoblaş</button>
+  <div class="out" id="bufer-out"></div>
+  <h3>Berilgan pH li bufer tayyorlaş (kislotali)</h3>
+  <div class="grid">
+    <label>pKa <input id="bt-pk" value="4.76"></label>
+    <label>Kerakli pH <input id="bt-ph" value="5"></label>
+    <label>Umumiy konsentratsiya, mol/L <input id="bt-c" value="0.1"></label>
+    <label>Hajm, mL <input id="bt-v" value="1000"></label>
+    <label>Kislota M, g/mol <input id="bt-ma" value="60.05"></label>
+    <label>Tuz M, g/mol <input id="bt-ms" value="82.03"></label>
+  </div>
+  <button class="btn" data-run="buferTayyorla">Hisoblaş</button>
+  <div class="out" id="buferTayyorla-out"></div>
+</section>
+
+<section id="gaz" data-title="Gaz" hidden>
+  <h2>Ideal gaz: pV = nRT</h2>
+  <p class="hint">Törtta kattalikdan bittasini böş qoldiring. R = 8.314 kPa·L/(mol·K).</p>
+  <div class="grid">
+    <label>Bosim p, kPa <input id="g-p" value="101.325"></label>
+    <label>Hajm V, L <input id="g-v"></label>
+    <label>Miqdor n, mol <input id="g-n" value="1"></label>
+    <label>Harorat <input id="g-t" value="25"></label>
+    <label>Harorat birligi <select id="g-u"><option value="C">°C</option><option value="K">K</option></select></label>
+  </div>
+  <button class="btn" data-run="gaz">Hisoblaş</button>
+  <div class="out" id="gaz-out"></div>
+</section>
+
+<section id="titrlash" data-title="Titrlaş" hidden>
+  <h2>Titrlaş</h2>
+  <p class="hint">Ekvivalentlar qonuni: N₁·V₁ = N₂·V₂. Bittasini böş qoldiring.</p>
+  <div class="grid">
+    <label>N₁ <input id="e-n1" value="0.1"></label>
+    <label>V₁ <input id="e-v1" value="25"></label>
+    <label>N₂ <input id="e-n2"></label>
+    <label>V₂ <input id="e-v2" value="20"></label>
+  </div>
+  <button class="btn" data-run="titrlash">Hisoblaş</button>
+  <div class="out" id="titrlash-out"></div>
+  <h3>Kuçli kislotani kuçli asos bilan titrlaş egri çiziği</h3>
+  <div class="grid">
+    <label>Kislota, mol/L <input id="tc-ca" value="0.1"></label>
+    <label>Kislota hajmi, mL <input id="tc-va" value="25"></label>
+    <label>Asos (titrant), mol/L <input id="tc-cb" value="0.1"></label>
+  </div>
+  <button class="btn" data-run="egri">Çiziş</button>
+  <div class="out" id="egri-out"></div>
+  <div id="egri-svg"></div>
+</section>
+
+</main>
+<footer>Hisoblar ta'lim maqsadida; laboratoriyada natijani ma'lumotnoma bilan soliştiring. Atom massalari: IUPAC standart qiymatlari.</footer>
+
+<script src="kalkulyator.js"></script>
+<script>
+(function () {
+  "use strict";
+  var K = window.Kimyo;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function num(id) {
+    var s = $(id).value.trim().replace(",", ".");
+    if (s === "") return null;
+    var v = Number(s);
+    if (!isFinite(v)) throw new K.ChemError("«" + $(id).closest("label").firstChild.textContent.trim() + "» maydoniga son kiriting.");
+    return v;
+  }
+  function fmt(x, d) {
+    d = d === undefined ? 4 : d;
+    if (x === 0) return "0";
+    var a = Math.abs(x);
+    if (a >= 1e-3 && a < 1e6) return Number(x.toFixed(d)).toString();
+    return x.toPrecision(d);
+  }
+  function molar(fId, mId) {
+    var M = num(mId);
+    if (M !== null) return K.positive(M, "Molyar massa");
+    var f = $(fId).value.trim();
+    if (!f) throw new K.ChemError("Formula yoki molyar massa kiriting.");
+    return K.molarMass(f);
+  }
+  function show(name, text, isErr) {
+    var el = $(name + "-out");
+    el.className = "out" + (isErr ? " err" : "");
+    el.textContent = text;
+  }
+
+  var calc = {
+    massa: function () {
+      var f = $("mm-f").value.trim(), comp = K.composition(f), perc = K.massPercent(f);
+      var lines = ["M(" + f + ") = " + fmt(K.molarMass(f), 3) + " g/mol", "", "Element  Atomlar  Massa uluşi"];
+      for (var el in comp) lines.push((el + "        ").slice(0, 9) + (fmt(comp[el], 2) + "        ").slice(0, 9) + perc[el].toFixed(2) + " %");
+      return lines.join("\n");
+    },
+    tayyorla: function () {
+      var M = molar("t-f", "t-M"), c = K.positive(num("t-c"), "Konsentratsiya"), vml = K.positive(num("t-v"), "Hajm"), v = vml / 1000, m;
+      if ($("t-mode").value === "c") {
+        m = c * v * M;
+        return "m = c·V·M = " + fmt(c) + " · " + fmt(v) + " · " + fmt(M, 3) + " = " + fmt(m) + " g\n\n" + instr(m, vml);
+      }
+      var z = K.positive(num("t-z"), "Ekvivalentlik soni (z)");
+      m = c / z * v * M;
+      return "m = Cn·V·M / z = " + fmt(c) + " · " + fmt(v) + " · " + fmt(M, 3) + " / " + fmt(z, 2) + " = " + fmt(m) + " g\n\n" + instr(m, vml);
+    },
+    konsentratsiya: function () {
+      var M = molar("k-f", "k-M"), m = K.positive(num("k-m"), "Massa"), v = K.positive(num("k-v"), "Hajm") / 1000, z = num("k-z");
+      var n = m / M, c = n / v;
+      var s = "n = m / M = " + fmt(m) + " / " + fmt(M, 3) + " = " + fmt(n) + " mol\nc = n / V = " + fmt(c) + " mol/L";
+      if (z) s += "\nCn = z·c = " + fmt(K.positive(z, "z") * c) + " mol-ekv/L";
+      return s;
+    },
+    ulush: function () {
+      var e = K.positive(num("u-e"), "Eritma massasi"), w = num("u-w"), m = num("u-m");
+      if (w !== null) {
+        var f = K.fraction(w / 100, "Massa uluşi");
+        return fmt(e) + " g " + fmt(w, 2) + " % li eritma uçun:\n" + fmt(f * e) + " g modda + " + fmt((1 - f) * e) + " g suv";
+      }
+      m = K.positive(m, "Modda massasi");
+      if (m > e) throw new K.ChemError("Modda massasi eritma massasidan katta böla olmaydi.");
+      return "ω = " + fmt(m) + " / " + fmt(e) + " = " + fmt(m / e) + " (" + fmt(m / e * 100, 2) + " %)";
+    },
+    otkazish: function () {
+      var M = molar("o-f", "o-M"), rho = K.positive(num("o-r"), "Ziçlik"), w = num("o-w"), c = num("o-c");
+      if ((w === null) === (c === null)) throw new K.ChemError("Foiz yoki molyarlikdan bittasini kiriting.");
+      if (w !== null) {
+        var f = K.fraction(w / 100, "Massa uluşi");
+        return "c = 1000·ρ·ω / M = 1000 · " + fmt(rho) + " · " + fmt(f) + " / " + fmt(M, 3) + " = " + fmt(1000 * rho * f / M) + " mol/L";
+      }
+      var ww = K.positive(c, "Molyarlik") * M / (1000 * rho);
+      if (ww > 1) throw new K.ChemError("Bu konsentratsiya va ziçlik bilan massa uluşi 1 dan oşib ketadi.");
+      return "ω = c·M / (1000·ρ) = " + fmt(ww) + " (" + fmt(ww * 100, 2) + " %)";
+    },
+    suyultirish: function () {
+      var r = K.dilution(num("d-c1"), num("d-v1"), num("d-c2"), num("d-v2"));
+      var names = { c1: "c₁", v1: "V₁", c2: "c₂", v2: "V₂" }, s = names[r.key] + " = " + fmt(r.value);
+      if (r.key === "v1") s += "\n\nBoşlanğiç eritmadan " + fmt(r.value) + " olib, suv bilan umumiy hajmni " + fmt(num("d-v2")) + " gaça yetkazing.";
+      return s;
+    },
+    aralashtirish: function () {
+      var w1 = num("a-w1"), w2 = num("a-w2"), r = K.mixingRatio(w1 / 100, w2 / 100, num("a-w") / 100, num("a-m"));
+      var s = "m₁ : m₂ = " + fmt(r.ratio) + " : 1";
+      var lab = function (w) { return w === 0 ? "suv" : fmt(w, 2) + " % li eritma"; };
+      if ("m1" in r) s += "\n" + lab(w1) + ": " + fmt(r.m1) + " g\n" + lab(w2) + ": " + fmt(r.m2) + " g";
+      return s;
+    },
+    ph: function () {
+      var t = $("p-t").value, c = num("p-c"), p, extra = "";
+      if (t === "sa") p = K.strongAcidPh(c, num("p-n") || 1);
+      else if (t === "sb") p = K.strongBasePh(c, num("p-n") || 1);
+      else {
+        var r = t === "wa" ? K.weakAcid(c, num("p-k"), num("p-pk")) : K.weakBase(c, num("p-k"), num("p-pk"));
+        p = r.ph;
+        extra = "\n" + (t === "wa" ? "Dissotsilaniş" : "Ionlaniş") + " darajasi α = " + fmt(r.alpha * 100, 2) + " %";
+      }
+      return "pH = " + p.toFixed(2) + ";  pOH = " + (14 - p).toFixed(2) + extra;
+    },
+    bufer: function () {
+      var pk = num("b-pk"), x = num("b-x"), s = num("b-s");
+      if (pk === null) throw new K.ChemError("pKa yoki pKb kiriting.");
+      if ($("b-t").value === "a") return "pH = " + fmt(pk, 2) + " + lg(" + fmt(s) + " / " + fmt(x) + ") = " + K.bufferPh(pk, s, x).toFixed(2);
+      return "pH = 14 − " + fmt(pk, 2) + " − lg(" + fmt(s) + " / " + fmt(x) + ") = " + K.basicBufferPh(pk, x, s).toFixed(2);
+    },
+    buferTayyorla: function () {
+      var pk = num("bt-pk"), ph = num("bt-ph");
+      if (pk === null || ph === null) throw new K.ChemError("pKa va kerakli pH ni kiriting.");
+      var r = K.prepareBuffer(pk, ph, num("bt-c"), K.positive(num("bt-v"), "Hajm") / 1000);
+      var ma = num("bt-ma"), ms = num("bt-ms");
+      var s = "n(A⁻)/n(HA) = 10^(pH − pKa) = " + fmt(r.ratio) +
+        "\nKislota (HA): " + fmt(r.acid_mol) + " mol" + (ma ? " = " + fmt(r.acid_mol * ma) + " g" : "") +
+        "\nTuz (A⁻): " + fmt(r.salt_mol) + " mol" + (ms ? " = " + fmt(r.salt_mol * ms) + " g" : "");
+      if (r.warning) s += "\n\nDiqqat: pH pKa ± 1 oraliğidan taşqarida, bufer siğimi kiçik böladi.";
+      return s;
+    },
+    gaz: function () {
+      var t = num("g-t");
+      if (t !== null && $("g-u").value === "C") {
+        t = t + 273.15;
+        if (t <= 0) throw new K.ChemError("Harorat absolyut noldan past böla olmaydi.");
+      }
+      var r = K.idealGas(num("g-p"), num("g-v"), num("g-n"), t);
+      var lab = { p: ["p", "kPa"], v: ["V", "L"], n: ["n", "mol"], t: ["T", "K"] }[r.key];
+      var s = lab[0] + " = " + fmt(r.value) + " " + lab[1];
+      if (r.key === "t") s += " (" + fmt(r.value - 273.15, 2) + " °C)";
+      return s;
+    },
+    titrlash: function () {
+      var r = K.equivalence(num("e-n1"), num("e-v1"), num("e-n2"), num("e-v2"));
+      return { n1: "N₁", v1: "V₁", n2: "N₂", v2: "V₂" }[r.key] + " = " + fmt(r.value);
+    },
+    egri: function () {
+      var ca = K.positive(num("tc-ca"), "Kislota konsentratsiyasi"), va = K.positive(num("tc-va"), "Kislota hajmi"), cb = K.positive(num("tc-cb"), "Asos konsentratsiyasi");
+      var veq = ca * va / cb, pts = [], n = 200;
+      for (var i = 0; i <= n; i++) { var v = 2 * veq * i / n; pts.push([v, K.strongTitrationPh(ca, va, cb, v)]); }
+      drawCurve(pts, veq);
+      return "Ekvivalentlik nuqtasi: V(asos) = " + fmt(veq) + " mL, pH = 7.00\n" +
+        "V = " + fmt(veq * 0.5) + " mL da pH = " + K.strongTitrationPh(ca, va, cb, veq * 0.5).toFixed(2) +
+        ";  V = " + fmt(veq * 1.5) + " mL da pH = " + K.strongTitrationPh(ca, va, cb, veq * 1.5).toFixed(2);
+    }
+  };
+
+  function instr(m, vml) {
+    return fmt(m) + " g moddani tortib, " + fmt(vml) + " mL li ölçov kolbasida ozroq suvda eriting va belgigaça suv qöşing.";
+  }
+
+  function drawCurve(pts, veq) {
+    var W = 560, H = 300, L = 40, B = 30, T = 10, Rm = 10;
+    var xmax = pts[pts.length - 1][0];
+    var X = function (v) { return L + (W - L - Rm) * v / xmax; };
+    var Y = function (p) { return T + (H - T - B) * (14 - p) / 14; };
+    var d = pts.map(function (q, i) { return (i ? "L" : "M") + X(q[0]).toFixed(1) + "," + Y(q[1]).toFixed(1); }).join("");
+    var g = "";
+    for (var p = 0; p <= 14; p += 2) g += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + Y(p) + '" y2="' + Y(p) + '" stroke="currentColor" stroke-opacity=".12"/><text x="' + (L - 6) + '" y="' + (Y(p) + 4) + '" text-anchor="end">' + p + "</text>";
+    for (var k = 0; k <= 4; k++) { var v = xmax * k / 4; g += '<text x="' + X(v) + '" y="' + (H - 10) + '" text-anchor="middle">' + fmt(v, 1) + "</text>"; }
+    $("egri-svg").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Titrlaş egri çiziği">' + g +
+      '<line x1="' + X(veq) + '" x2="' + X(veq) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/>' +
+      '<path d="' + d + '" fill="none" stroke="var(--accent)" stroke-width="2"/>' +
+      '<text x="' + (W - Rm) + '" y="' + (H - B - 6) + '" text-anchor="end">V(asos), mL</text><text x="' + (L + 4) + '" y="' + (T + 12) + '">pH</text></svg>';
+  }
+
+  document.querySelectorAll("[data-run]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var name = btn.getAttribute("data-run");
+      try { show(name, calc[name]()); }
+      catch (e) {
+        if (e instanceof K.ChemError) show(name, "Xato: " + e.message, true);
+        else { show(name, "Kutilmagan xato: " + e.message, true); throw e; }
+      }
+    });
+  });
+  document.querySelectorAll("section input").forEach(function (inp) {
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { var b = inp.closest("section").querySelector("[data-run]"); var own = inp.closest(".grid").nextElementSibling; (own && own.matches("[data-run]") ? own : b).click(); }
+    });
+  });
+
+  var tabs = $("tabs"), sections = document.querySelectorAll("main section");
+  function select(id) {
+    sections.forEach(function (s) { s.hidden = s.id !== id; });
+    tabs.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.id === id)); });
+    if (history.replaceState) history.replaceState(null, "", "#" + id);
+  }
+  sections.forEach(function (s) {
+    var b = document.createElement("button");
+    b.type = "button"; b.role = "tab"; b.dataset.id = s.id; b.textContent = s.dataset.title;
+    b.addEventListener("click", function () { select(s.id); });
+    tabs.appendChild(b);
+  });
+  var start = location.hash.slice(1);
+  select(document.getElementById(start) && document.getElementById(start).tagName === "SECTION" ? start : "massa");
+})();
+</script>
+</body>
+</html>
